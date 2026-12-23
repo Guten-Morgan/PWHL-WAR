@@ -17,6 +17,7 @@ SEASON_CODES = {
     "20232024": "2023-24",
     "20242025": "2024-25",
     "20252026": "2025-26",
+    "20262027": "2026-27",
 }
 
 # Human season label → API year format used by pwhl.hockey-statistics.com
@@ -24,6 +25,7 @@ SEASON_YEARS = {
     "2023-24": "2023/2024",
     "2024-25": "2024/2025",
     "2025-26": "2025/2026",
+    "2026-27": "2026/2027",
 }
 
 # Human season label → HockeyTech season IDs for standings / schedule API
@@ -31,6 +33,7 @@ SEASON_IDS = {
     "2023-24": "1",
     "2024-25": "5",
     "2025-26": "8",
+    "2026-27": "11",
 }
 
 # Pythagorean goals-per-win constants (2 × avg_goals_per_team_per_game)
@@ -55,6 +58,10 @@ TEAM_MAP = {
     "Toronto Sceptres":     "TOR",
     "Seattle Torrent":      "SEA",
     "Vancouver Goldeneyes": "VAN",
+    "Detroit Clutch":       "DET",
+    "Hamilton Havoc":       "HAM",
+    "San Jose Sea Lions":   "SJ",
+    "Vegas Vanguards":      "VGS",
 }
 
 # ---------------------------------------------------------------------------

@@ -1,10 +1,11 @@
 """
 regen_2526.py
 -------------
-Regenerate war_2526.csv for the complete 2025-26 season (all 120 games).
+Regenerate the WAR CSV for one season: war_2526.csv by default, or the season
+given as an argument (e.g. 2026-27 -> war_2627.csv).
 
 Run from Projects/PWHL_war/:
-    /c/Users/morga/AppData/Local/Python/bin/python.exe regen_2526.py
+    /c/Users/morga/AppData/Local/Python/bin/python.exe regen_2526.py [2026-27]
 """
 
 import sys
@@ -26,7 +27,7 @@ from pwhl_war.xga_war   import XGAWar, PWHLApiLoader, _pid_from_url, _parse_toi
 from pwhl_war.coord_loader import CoordLoader
 from pwhl_war.box_war   import XGWar
 from pwhl_war.io_utils  import load_blocks
-from pwhl_war.constants import HOCKEYTECH_API_KEY
+from pwhl_war.constants import HOCKEYTECH_API_KEY, SEASON_YEARS
 
 logging.basicConfig(
     level=logging.INFO,
@@ -35,20 +36,23 @@ logging.basicConfig(
 )
 log = logging.getLogger("regen_2526")
 
-SEASON          = "2025-26"
+SEASON          = sys.argv[1] if len(sys.argv) > 1 else "2025-26"
 MIN_TOI         = 50.0
 DEFENSE_WEIGHT  = -0.10
 BLOCK_WEIGHT    = 0.04
 REPLACEMENT_PCT = 25.0
-GPW_FULL        = 4.6667   # 120-game actual: 560 goals / 120 games / 2 teams
+# 2025-26 is the 120-game actual: 560 goals / 120 games / 2 teams.
+# Seasons not listed use goals per game to date (Step 2).
+GPW_FULL        = {"2025-26": 4.6667}
+HT_SEASON_ID    = {"2025-26": 3, "2026-27": 11}[SEASON]
 
-OUT_CSV = Path("pwhl_war/data/war_2526.csv")
+OUT_CSV = Path(f"pwhl_war/data/war_{SEASON[2:4]}{SEASON[5:]}.csv")
 
 
 # ---------------------------------------------------------------------------
-# Step 0: Fetch fresh blocks from HockeyTech API (season_id=3 for 2025-26)
+# Step 0: Fetch fresh blocks from HockeyTech API (HT_SEASON_ID)
 # ---------------------------------------------------------------------------
-def fetch_blocks_ht(season_id: int = 3) -> pd.DataFrame:
+def fetch_blocks_ht(season_id: int) -> pd.DataFrame:
     """Fetch season-level blocked shots per player from HockeyTech API."""
     log.info("Fetching blocks from HockeyTech API (season_id=%d) ...", season_id)
     # HockeyTech uses JSONP; strip the callback wrapper by requesting with a
@@ -92,7 +96,7 @@ def fetch_blocks_ht(season_id: int = 3) -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------
-# Step 1: Get all 120 game IDs
+# Step 1: Get all completed game IDs
 # ---------------------------------------------------------------------------
 log.info("=== Step 1: Game IDs for %s ===", SEASON)
 loader = PWHLApiLoader()
@@ -134,7 +138,7 @@ for i, gid in enumerate(game_ids):
             norm_pos = "D" if raw_pos in {"LD", "RD", "D"} else "F"
             records.append({
                 "GameID":      gid,
-                "Season":      "20252026",
+                "Season":      SEASON_YEARS[SEASON].replace("/", ""),
                 "SeasonStage": "Regular",
                 "Team":        team_abbr,
                 "PlayerID":    pid,
@@ -162,6 +166,10 @@ log.info(
     game_data_df["PlayerID"].nunique(),
 )
 
+goals_per_win = GPW_FULL.get(
+    SEASON, game_data_df["EV_G"].sum() / game_data_df["GameID"].nunique()
+)
+
 
 # ---------------------------------------------------------------------------
 # Step 3: Fetch coord PBP for current season (apply data)
@@ -173,7 +181,7 @@ log.info("Coord PBP: %d shot events", len(coord_df))
 
 # ---------------------------------------------------------------------------
 # Step 3b: Fetch training PBP (2023-24 + 2024-25) for CoordXGModel
-#   Train on historical seasons → apply to 2025-26 (out-of-sample).
+#   Train on historical seasons → apply to SEASON (out-of-sample).
 # ---------------------------------------------------------------------------
 log.info("=== Step 3b: Fetch training PBP (2023-24 + 2024-25) ===")
 train_coord_df = CoordLoader().fetch_pbp(["2023-24", "2024-25"])
@@ -193,18 +201,19 @@ log.info("fa_df: %d players", len(fa_df))
 # Step 5: Blocks and OZS%
 # ---------------------------------------------------------------------------
 log.info("=== Step 5: Blocks and OZS%% ===")
-blocks_df = fetch_blocks_ht(season_id=3)
+blocks_df = fetch_blocks_ht(HT_SEASON_ID)
 if blocks_df.empty:
     blocks_df = load_blocks(SEASON)
     log.info("Using cached blocks CSV")
 
-ozs_path = Path("pwhl_war/data/raw/ozs_2025-26.csv")
+ozs_path = Path(f"pwhl_war/data/raw/ozs_{SEASON}.csv")
 if ozs_path.exists():
     ozs_df = pd.read_csv(ozs_path)
     log.info("OZS%%: %d players (partial season — acceptable)", len(ozs_df))
 else:
-    ozs_df = None
-    log.warning("No OZS%% file found — skipping")
+    # No saved file for this season: build it from the PBP cached in Step 4.
+    from extract_ozs import build_ozs_season
+    ozs_df = build_ozs_season(SEASON, loader)
 
 
 # ---------------------------------------------------------------------------
@@ -216,7 +225,7 @@ model = XGWar(
     replacement_pct = REPLACEMENT_PCT,
     defense_weight  = DEFENSE_WEIGHT,
     block_weight    = BLOCK_WEIGHT,
-    goals_per_win   = GPW_FULL,
+    goals_per_win   = goals_per_win,
     team_adjust     = False,
 )
 model.fit(

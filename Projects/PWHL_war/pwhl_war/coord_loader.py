@@ -170,8 +170,7 @@ class CoordLoader:
         # Normalise strength codes so CoordXGModel's PP flag works.
         # Live API uses numeric strength strings ("5v5", "5v4", "4v5", …).
         # We simplify: first number > second → "PP"; < → "SH"; equal → "EV".
-        if df["strength"].dtype == object:
-            df["strength"] = df["strength"].map(self._norm_strength).fillna("EV")
+        df["strength"] = df["strength"].map(self._norm_strength).fillna("EV")
 
         df["season"] = season
         return df[["season", "game_id", "event", "strength", "player", "x", "y", "xG"]]

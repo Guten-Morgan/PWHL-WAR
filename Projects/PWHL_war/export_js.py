@@ -1,7 +1,7 @@
 """
 export_js.py
 ------------
-Generate pwhl-data.js from the three WAR CSVs.
+Generate pwhl-data.js from the per-season WAR CSVs.
 
 Run from Projects/PWHL_war/:
     /c/Users/morga/AppData/Local/Python/bin/python.exe export_js.py
@@ -21,6 +21,7 @@ SEASONS = [
     ("2023-24", 2023, "pwhl_war/data/war_2324.csv", 100.0),
     ("2024-25", 2024, "pwhl_war/data/war_2425.csv", 100.0),
     ("2025-26", 2025, "pwhl_war/data/war_2526.csv",  50.0),
+    ("2026-27", 2026, "pwhl_war/data/war_2627.csv",  50.0),
 ]
 
 ROUND = {

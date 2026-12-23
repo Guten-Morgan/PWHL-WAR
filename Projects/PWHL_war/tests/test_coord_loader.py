@@ -95,3 +95,10 @@ def test_drop_blocked_false_keeps_null_xg():
 
     # Shot+Goal events = 4 (1 has null xG), Block excluded by event filter
     assert len(df) == 4, f"Expected 4 Shot/Goal rows, got {len(df)}"
+
+
+def test_strength_normalised_for_string_dtype():
+    """pandas 3 loads text as a string dtype, not object; codes must still map."""
+    df = pd.DataFrame({"strength": pd.array(["5v5", "5v4", "4v5"], dtype="string")})
+    out = CoordLoader()._standardise(df, "2025-26")
+    assert out["strength"].tolist() == ["EV", "PP", "SH"]
