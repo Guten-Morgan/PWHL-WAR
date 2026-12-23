@@ -27,7 +27,7 @@ from pwhl_war.xga_war   import XGAWar, PWHLApiLoader, _pid_from_url, _parse_toi
 from pwhl_war.coord_loader import CoordLoader
 from pwhl_war.box_war   import XGWar
 from pwhl_war.io_utils  import load_blocks
-from pwhl_war.constants import HOCKEYTECH_API_KEY, SEASON_YEARS
+from pwhl_war.constants import HOCKEYTECH_API_KEY, SEASON_IDS, SEASON_YEARS
 
 logging.basicConfig(
     level=logging.INFO,
@@ -44,7 +44,7 @@ REPLACEMENT_PCT = 25.0
 # 2025-26 is the 120-game actual: 560 goals / 120 games / 2 teams.
 # Seasons not listed use goals per game to date (Step 2).
 GPW_FULL        = {"2025-26": 4.6667}
-HT_SEASON_ID    = {"2025-26": 3, "2026-27": 11}[SEASON]
+HT_SEASON_ID    = int(SEASON_IDS[SEASON])
 
 OUT_CSV = Path(f"pwhl_war/data/war_{SEASON[2:4]}{SEASON[5:]}.csv")
 
