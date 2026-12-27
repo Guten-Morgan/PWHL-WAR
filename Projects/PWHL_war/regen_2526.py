@@ -24,7 +24,7 @@ import requests
 sys.path.insert(0, str(Path(__file__).parent))
 
 from pwhl_war.xga_war   import XGAWar, PWHLApiLoader, _pid_from_url, _parse_toi
-from pwhl_war.coord_loader import CoordLoader
+from pwhl_war.coord_loader import CoordLoader, require_seasons
 from pwhl_war.box_war   import XGWar
 from pwhl_war.io_utils  import load_blocks
 from pwhl_war.constants import HOCKEYTECH_API_KEY, SEASON_IDS, SEASON_YEARS
@@ -176,6 +176,7 @@ goals_per_win = GPW_FULL.get(
 # ---------------------------------------------------------------------------
 log.info("=== Step 3: Fetch coord PBP for %s ===", SEASON)
 coord_df = CoordLoader().fetch_pbp([SEASON])
+require_seasons(coord_df, [SEASON])
 log.info("Coord PBP: %d shot events", len(coord_df))
 
 
@@ -185,6 +186,7 @@ log.info("Coord PBP: %d shot events", len(coord_df))
 # ---------------------------------------------------------------------------
 log.info("=== Step 3b: Fetch training PBP (2023-24 + 2024-25) ===")
 train_coord_df = CoordLoader().fetch_pbp(["2023-24", "2024-25"])
+require_seasons(train_coord_df, ["2023-24", "2024-25"])
 log.info("Training PBP: %d shot events", len(train_coord_df))
 
 

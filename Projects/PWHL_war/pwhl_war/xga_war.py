@@ -81,11 +81,11 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-import requests
 from sklearn.linear_model import LinearRegression
 
 from .constants import SEASON_YEARS, TEAM_MAP, DEFAULT_MIN_TOI, DEFAULT_REPLACEMENT_PCT
 from . import stats_utils
+from .http_retry import retrying_session
 
 log = logging.getLogger(__name__)
 
@@ -106,8 +106,7 @@ class PWHLApiLoader:
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
         self.delay = delay
-        self._session = requests.Session()
-        self._session.headers["User-Agent"] = "Mozilla/5.0 (compatible; PWHL-WAR/1.0)"
+        self._session = retrying_session()
 
     def get_game_ids(self, season: str) -> tuple[list[int], dict]:
         """

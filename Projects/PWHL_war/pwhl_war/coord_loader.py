@@ -34,13 +34,20 @@ import time
 from typing import Sequence
 
 import pandas as pd
-import requests
 
 from .constants import SEASON_YEARS
+from .http_retry import retrying_session
 
 log = logging.getLogger(__name__)
 
 API_PBP_URL = "https://pwhl.hockey-statistics.com/api/data/pbp"
+
+
+def require_seasons(pbp_df: pd.DataFrame, seasons: Sequence[str]) -> None:
+    """Raise if fetch_pbp() came back without shots for any of these seasons."""
+    missing = [s for s in seasons if s not in set(pbp_df["season"])]
+    if missing:
+        raise RuntimeError(f"No shot data for {', '.join(missing)}; stopping")
 
 
 class CoordLoader:
@@ -55,8 +62,7 @@ class CoordLoader:
 
     def __init__(self, delay: float = 0.5):
         self.delay = delay
-        self._session = requests.Session()
-        self._session.headers["User-Agent"] = "Mozilla/5.0 (compatible; PWHL-WAR/1.0)"
+        self._session = retrying_session()
 
     def fetch_pbp(
         self,
